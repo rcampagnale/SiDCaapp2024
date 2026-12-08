@@ -36,6 +36,14 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import ConstanciaCapacitacionButton from "../../components/constancias/ConstanciaCapacitacionButton";
 import { useSidcaAlert } from "../../components/SidcaAlert";
 import { normalizarNombrePersona } from "../../src/utils/personName";
+import { useLocalSearchParams } from "expo-router";
+import {
+  clearPendingExternalQr,
+  getPendingExternalQr,
+  parseAsistenciaQrUrl,
+  toAsistenciaQrUrl,
+  type AsistenciaQrPayload,
+} from "../../services/asistenciaQrPending";
 
 const localImage = require("../../assets/logos/secretaria.png");
 
@@ -563,6 +571,7 @@ const CursoHabilitadoCard: React.FC<CursoCardProps> = ({
 export default function HandleCampusTeachers() {
   const { showAlert, AlertPortal } = useSidcaAlert();
   const { userData } = useContext(SidcaContext);
+  const { externalQr } = useLocalSearchParams<{ externalQr?: string }>();
   const identidadUsuario = normalizarNombrePersona(userData);
   const statusBarHeight = StatusBar.currentHeight;
   const windowHeight = Dimensions.get("window").height;
@@ -617,6 +626,8 @@ export default function HandleCampusTeachers() {
   const [scanVisible, setScanVisible] = useState(false);
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
   const [scannedOnce, setScannedOnce] = useState(false);
+  const [externalQrPayload, setExternalQrPayload] =
+    useState<AsistenciaQrPayload | null>(null);
 
   // Scroll automático hacia "Asistencias cargadas" al finalizar un registro.
   const scrollViewRef = useRef<ScrollView>(null);
@@ -626,31 +637,35 @@ export default function HandleCampusTeachers() {
   const asistenciaCollection = collection(db, "asistencia");
   const codCollection = collection(db, "cod");
 
-  const toggleModal = () => setIsModalVisible(!isModalVisible);
+  const toggleModal = () => {
+    if (isModalVisible && externalQrPayload) {
+      clearPendingExternalQr();
+      setExternalQrPayload(null);
+    }
+    setIsModalVisible(!isModalVisible);
+  };
+
+  const cerrarScanner = () => {
+    setScanVisible(false);
+    fetchAsistenciaConfig({ silencioso: true });
+  };
 
   /* --------- Utilidades --------- */
   const friendlyError = (msg: string) =>
     showAlert("No pudimos completar el registro", msg);
+  const limpiarQrExterno = () => {
+    if (!externalQrPayload) return;
+    clearPendingExternalQr();
+    setExternalQrPayload(null);
+  };
+  const errorAlAbrirScanner = (msg: string) => friendlyError(msg);
   const nowIsBetween = (sinceISO: string, untilISO: string) => {
     const now = new Date();
     const a = new Date(sinceISO);
     const b = new Date(untilISO);
     return now >= a && now <= b;
   };
-  const parseAsistenciaUrl = (urlStr: string) => {
-    // sidca://asistencia?s=SESSION_ID&c=ABCD-EF12&t=ingreso|salida&v=2
-    const raw = urlStr.trim();
-    const qIndex = raw.indexOf("?");
-    if (qIndex === -1) throw new Error("sin query");
-    const queryStr = raw.slice(qIndex + 1);
-    const params = new URLSearchParams(queryStr);
-    const s = params.get("s") || "auto";
-    const c = params.get("c") || "";
-    const t = normalizarTipoRegistro(params.get("t"));
-    const v = params.get("v") || "1";
-    if (!s || !c) throw new Error("faltan params");
-    return { sessionParam: s, codeParam: c, tipoRegistroQR: t, versionQR: v };
-  };
+  const parseAsistenciaUrl = parseAsistenciaQrUrl;
   const cap = (s: string) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
   const confirmarRegistroPresencial = ({
@@ -1470,6 +1485,15 @@ export default function HandleCampusTeachers() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isModalVisible]);
 
+  useEffect(() => {
+    if (String(externalQr || "") !== "1") return;
+    const pendingQr = getPendingExternalQr();
+    if (!pendingQr) return;
+
+    setExternalQrPayload(pendingQr);
+    setIsModalVisible(true);
+  }, [externalQr]);
+
   /* --------- Leer constancias/certificados por curso --------- */
   useEffect(() => {
     const fetchConstanciasPorCurso = async () => {
@@ -1600,24 +1624,34 @@ export default function HandleCampusTeachers() {
     await fetchAsistenciaConfig({ silencioso: true });
 
     if (!selectedLevel) {
-      friendlyError("Seleccione un nivel educativo antes de continuar.");
+      errorAlAbrirScanner("Seleccione un nivel educativo antes de continuar.");
       return;
     }
     if (!isButtonEnabled || !habilitadaCfg) {
-      friendlyError("Asistencia deshabilitada por el organizador.");
+      errorAlAbrirScanner("Asistencia deshabilitada por el organizador.");
       return;
     }
     if (!selectedCourse) {
-      friendlyError("No hay curso habilitado.");
+      errorAlAbrirScanner("No hay curso habilitado.");
       return;
     }
     if (
       modalidad !== "presencial" ||
       (metodo !== "qr_static" && metodo !== "qr_dynamic")
     ) {
-      friendlyError("Este curso no utiliza registro por QR.");
+      errorAlAbrirScanner("Este curso no utiliza registro por QR.");
       return;
     }
+
+    if (externalQrPayload) {
+      setScannedOnce(false);
+      void onBarcodeScan({
+        data: toAsistenciaQrUrl(externalQrPayload),
+        type: "external",
+      });
+      return;
+    }
+
     const perm = await requestPermission();
     setHasPermission(perm?.granted ?? false);
     setScannedOnce(false);
@@ -1848,6 +1882,7 @@ export default function HandleCampusTeachers() {
     } finally {
       setProcesandoRegistro(false);
       fetchAsistenciaConfig({ silencioso: true });
+      limpiarQrExterno();
     }
   };
 
@@ -1975,7 +2010,12 @@ export default function HandleCampusTeachers() {
         </TouchableOpacity>
 
         {/* Modal principal */}
-        <Modal visible={isModalVisible} animationType="slide" transparent>
+        <Modal
+          visible={isModalVisible}
+          animationType="slide"
+          transparent
+          onRequestClose={toggleModal}
+        >
           <View style={styles.modalOverlay}>
             <View style={[styles.modalContainer, { margin: 20 }]}>
               {loading ? (
@@ -2493,7 +2533,11 @@ export default function HandleCampusTeachers() {
         </Modal>
 
         {/* Modal de escaneo QR para presencial */}
-        <Modal visible={scanVisible} animationType="slide">
+        <Modal
+          visible={scanVisible}
+          animationType="slide"
+          onRequestClose={cerrarScanner}
+        >
           <View style={{ flex: 1, backgroundColor: "#000" }}>
             {hasPermission === false ? (
               <View
@@ -2514,10 +2558,7 @@ export default function HandleCampusTeachers() {
                     styles.btnCommon,
                     { backgroundColor: "#fff", marginTop: 16 },
                   ]}
-                  onPress={() => {
-                    setScanVisible(false);
-                    fetchAsistenciaConfig({ silencioso: true });
-                  }}
+                  onPress={cerrarScanner}
                 >
                   <Text style={[styles.commonBtnText, { color: "#000" }]}>
                     Cerrar
@@ -2545,10 +2586,7 @@ export default function HandleCampusTeachers() {
               }}
             >
               <TouchableOpacity
-                onPress={() => {
-                  setScanVisible(false);
-                  fetchAsistenciaConfig({ silencioso: true });
-                }}
+                onPress={cerrarScanner}
                 style={{
                   backgroundColor: "#ffffffaa",
                   padding: 10,
@@ -2567,6 +2605,7 @@ export default function HandleCampusTeachers() {
           transparent
           animationType="fade"
           statusBarTranslucent
+          onRequestClose={() => undefined}
         >
           <View
             style={{

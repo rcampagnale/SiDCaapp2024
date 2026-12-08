@@ -1,6 +1,7 @@
-import { Image, StatusBar, Text, TouchableOpacity, View } from "react-native";
+import { BackHandler, Image, StatusBar, Text, TouchableOpacity, View } from "react-native";
 import styles from '../../styles/advices/advices-styles'
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { useFocusEffect } from "@react-navigation/native";
 import OtherData from "./others";
 import MainLegalAdvice from "./main-advice";
 import Laws from "./laws";
@@ -13,6 +14,19 @@ export default function LegalAdvices(){
     const handleAdviceStatus=(value:string | null)=>{
         setAdvice(value)
     }
+    useFocusEffect(
+        useCallback(() => {
+            const onBackPress = () => {
+                if (advice !== null) {
+                    setAdvice(null)
+                    return true
+                }
+                return false
+            }
+            const subscription = BackHandler.addEventListener("hardwareBackPress", onBackPress)
+            return () => subscription.remove()
+        }, [advice]),
+    )
     let content;
     switch (advice) {
         case 'other':

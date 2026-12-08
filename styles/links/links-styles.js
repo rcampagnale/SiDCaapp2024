@@ -5,13 +5,25 @@ const screenWidth = Dimensions.get("window").width;
 
 // 👉 Declarás el objeto de estilos normalmente
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: "#091d24",
+  },
+
+  header: {
+    width: "100%",
+    height: 40,
+    backgroundColor: "#FEA200",
+    justifyContent: "center",
+  },
+
   // Estilos generales del contenedor
   container: {
+    flex: 1,
     width: "100%",
-    height: "100%",
     display: "flex",
     flexDirection: "column",
-    justifyContent: "space-between",
+    justifyContent: "flex-start",
     backgroundColor: "#091d24",
   },
 
@@ -38,8 +50,12 @@ const styles = StyleSheet.create({
     fontWeight: "bold",
     color: "#ffffff",
     textAlign: "center",
+    alignSelf: "center",
     width: "90%",
     height: "auto",
+    lineHeight: 25,
+    marginTop: 22,
+    marginBottom: 56,
   },
 
   buttonWrapper: {
@@ -50,6 +66,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     height: 300,
     backgroundColor: "#fea200",
+    marginBottom: 16,
   },
 
   button: {
@@ -81,19 +98,27 @@ const styles = StyleSheet.create({
     width: screenWidth,
     height: 140,
     resizeMode: "cover",
+    marginTop: 20,
   },
 
   backButton: {
     width: "100%",
-    backgroundColor: "#fea200",
-    paddingVertical: 10,
+    minHeight: 40,
+    paddingVertical: 0,
+    paddingLeft: 15,
     flexDirection: "row",
     justifyContent: "flex-start",
     alignItems: "center",
-    marginBottom: 20,
   },
 
   backButtonText: {
+    color: "#000000",
+    fontSize: 18,
+    marginLeft: 5,
+  },
+
+  backText: {
+    color: "#000000",
     fontSize: 18,
     marginLeft: 5,
   },

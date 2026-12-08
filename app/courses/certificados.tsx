@@ -71,8 +71,6 @@ export default function Certificados() {
     fetchCertificadoData();
   }, [courseName]);
 
-  const statusBarHeight = StatusBar.currentHeight || 0;
-
   const handlePrint = () => {
     showAlert(
       "Imprimir Certificado",
@@ -92,7 +90,7 @@ export default function Certificados() {
       {/* Botón Volver */}
       <View style={styles.btnBackToOptions}>
         <TouchableOpacity
-          style={[styles.btnBack, { marginTop: statusBarHeight - 9 }]}
+          style={styles.btnBack}
           onPress={() => navigation.goBack()}
         >
           <AntDesign name="back" size={24} color="black" />

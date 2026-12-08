@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useState, useEffect } from "react";
 import {
+  BackHandler,
   View,
   StatusBar,
   ScrollView,
@@ -14,7 +15,9 @@ import styles from "../../styles/links/links-styles"; // Importando estilos
 import SimuladorSueldo from "./simulador"; // Importamos el simulador
 import { firebaseconn } from "@/constants/FirebaseConn";
 import { getFirestore, collection, query, where, getDocs } from "firebase/firestore";
-import { AntDesign } from "@expo/vector-icons";
+import { AntDesign, MaterialCommunityIcons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import { useFocusEffect } from "@react-navigation/native";
 
 const BackButton = ({ onPress }: { onPress: () => void }) => {
   return (
@@ -22,14 +25,13 @@ const BackButton = ({ onPress }: { onPress: () => void }) => {
       style={styles.backButton} // Usamos el estilo extraído
       onPress={onPress}
     >
-      <AntDesign name="back" size={24} color="black" />
-      <Text style={styles.backButtonText}>Volver</Text>
+      <AntDesign name="back" size={24} color="#000000" />
+      <Text style={styles.backText}>Volver</Text>
     </TouchableOpacity>
   );
 };
 
 export default function ReferenceLinks() {
-  const statusBarHeight: number | undefined = StatusBar.currentHeight;
   const [linkTo, setLinksTo] = useState<any>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
@@ -37,8 +39,33 @@ export default function ReferenceLinks() {
   const db = getFirestore(firebaseconn);
   const enlacesCollection = collection(db, "enlaces");
 
+  useFocusEffect(
+    useCallback(() => {
+      const onBackPress = () => {
+        if (selectedOption !== null) {
+          setSelectedOption(null);
+          return true;
+        }
+        return false;
+      };
+      const subscription = BackHandler.addEventListener(
+        "hardwareBackPress",
+        onBackPress,
+      );
+      return () => subscription.remove();
+    }, [selectedOption]),
+  );
+
   const openInformation = (urlMedia: string) => {
     Linking.openURL(urlMedia);
+  };
+
+  const handleBackHome = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace("/home");
   };
 
   const miCatamarcaUrl =
@@ -68,27 +95,20 @@ export default function ReferenceLinks() {
 
   if (!selectedOption) {
     return (
-      <View
-        style={[
-          styles.container,
-          {
-            paddingTop: statusBarHeight,
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-around",
-            alignItems: "center",
-          },
-        ]}
-      >
+      <View style={styles.screen}>
         <StatusBar
           barStyle="dark-content"
-          backgroundColor="#ffffff"
-          translucent={true}
+          backgroundColor="#FFFFFF"
+          translucent={false}
         />
+        <View style={styles.header}>
+          <BackButton onPress={handleBackHome} />
+        </View>
 
-        <Text style={styles.title1}>Red de Contactos e Información para el Docente</Text>
+        <View style={styles.container}>
+          <Text style={styles.title1}>Red de Contactos e Información para el Docente</Text>
 
-        <View style={styles.buttonWrapper}>
+          <View style={styles.buttonWrapper}>
           <TouchableOpacity
             style={styles.button}
             onPress={() => openInformation(miCatamarcaUrl)}
@@ -118,27 +138,49 @@ export default function ReferenceLinks() {
           >
             <Text style={styles.buttonText}>Simulador de Sueldo Provincial</Text>
           </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.button}
+            onPress={() => router.navigate("/libreta-sanitaria")}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center" }}>
+              <MaterialCommunityIcons
+                name="medical-bag"
+                size={30}
+                color="#000000"
+                style={{ marginRight: 10 }}
+              />
+              <Text style={styles.buttonText}>Mi Libreta Sanitaria</Text>
+            </View>
+          </TouchableOpacity>
+          </View>
+
+          <Image
+            style={styles.image as ImageStyle}
+            source={require("../../assets/somos/link.jpg")}
+            resizeMode="contain"
+          />
+
+          {/* Aquí agregamos el componente del simulador de sueldo */}
+          <SimuladorSueldo
+            modalVisible={modalVisible}
+            setModalVisible={setModalVisible}
+          />
         </View>
-
-        <Image
-          style={styles.image as ImageStyle}
-          source={require("../../assets/somos/link.jpg")}
-          resizeMode="contain"
-        />
-
-        {/* Aquí agregamos el componente del simulador de sueldo */}
-        <SimuladorSueldo
-          modalVisible={modalVisible}
-          setModalVisible={setModalVisible}
-        />
       </View>
     );
   }
 
   return (
-    <View style={{ height: "100%", paddingTop: statusBarHeight }}>
-      <View style={styles.container}>
+    <View style={styles.screen}>
+      <StatusBar
+        barStyle="dark-content"
+        backgroundColor="#FFFFFF"
+        translucent={false}
+      />
+      <View style={styles.header}>
         <BackButton onPress={() => setSelectedOption(null)} />
+      </View>
+      <View style={styles.container}>
         <ScrollView
           contentContainerStyle={{
             display: "flex",

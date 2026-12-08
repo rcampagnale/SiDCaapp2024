@@ -183,12 +183,13 @@ export default function CoursesTakenByMe() {
 
   return (
     <View style={{ height: "100%", width: "100%", backgroundColor: "#091d24" }}>
-      <StatusBar backgroundColor="#ffffff" barStyle="dark-content" />
+      <StatusBar
+        backgroundColor="#ffffff"
+        barStyle="dark-content"
+        translucent={false}
+      />
       <View
-        style={[
-          styles.btnBackToOptions,
-          { marginTop: StatusBar.currentHeight || 35 },
-        ]}
+        style={styles.btnBackToOptions}
       >
         <TouchableOpacity
           style={styles.btnBack}

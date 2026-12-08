@@ -34,6 +34,20 @@ function Chip({ label }: { label: string }) {
   );
 }
 
+const DOMINIO_LABELS: Record<string, string> = {
+  licencias: "LICENCIAS",
+  estatuto: "ESTATUTO DOCENTE",
+  general: "CONSULTA GENERAL",
+  coberturas: "COBERTURAS",
+  servicios: "SERVICIOS SIDCA",
+  nomenclador: "NOMENCLADOR DOCENTE",
+  sumarios: "SUMARIOS DOCENTES",
+  educacion_nacional: "EDUCACIÓN NACIONAL",
+  educacion_provincial: "EDUCACIÓN PROVINCIAL",
+  educacion_privada: "EDUCACIÓN PRIVADA",
+  educacion_tecnico_profesional: "EDUCACIÓN TÉCNICO PROFESIONAL",
+};
+
 function articleKey(articulo: BackendArticuloLicencia, index: number): string {
   const identity = [
     articulo.fuente,
@@ -54,9 +68,17 @@ function articleKey(articulo: BackendArticuloLicencia, index: number): string {
 }
 
 function articleLabel(articulo: BackendArticuloLicencia): string {
-  return articulo.articulo
-    ? `Artículo ${articulo.articulo}`
-    : articulo.titulo_articulo || "Artículo";
+  const rawArticle = String(articulo.articulo ?? "").trim();
+
+  if (!rawArticle) {
+    return articulo.titulo_articulo || "Artículo";
+  }
+
+  const articleNumber = rawArticle
+    .replace(/^art(?:ículo|iculo|\.?)\s*/i, "")
+    .trim();
+
+  return articleNumber ? `Artículo ${articleNumber}` : "Artículo";
 }
 
 function ArticuloCard({
@@ -159,7 +181,12 @@ export default function ChatbotBackendResponseCard({ data }: Props) {
   return (
     <View style={styles.container}>
       <View style={styles.headerRow}>
-        <Chip label={(data.dominio || "general").toUpperCase()} />
+        <Chip
+          label={
+            DOMINIO_LABELS[String(data.dominio || "general")] ||
+            DOMINIO_LABELS.general
+          }
+        />
       </View>
 
       <View style={styles.mainCard}>

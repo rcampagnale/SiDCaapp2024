@@ -309,7 +309,12 @@ const SimuladorSueldo = ({ modalVisible, setModalVisible }) => {
   };
 
   return (
-    <Modal visible={modalVisible} animationType="slide" transparent={true}>
+    <Modal
+      visible={modalVisible}
+      animationType="slide"
+      transparent={true}
+      onRequestClose={handleCloseModal}
+    >
       <View style={styles.modalOverlay}>
         <View style={styles.modalContainer}>
           <Text style={styles.modalTitle}>Simulador de Recibo de Sueldo</Text>

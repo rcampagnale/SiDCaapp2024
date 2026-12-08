@@ -1,7 +1,7 @@
-import {  StatusBar, View } from "react-native";
+import { BackHandler, StatusBar, View } from "react-native";
 import styles from '../../styles/courses/courses-styles'
-import { useEffect, useRef, useState } from "react";
-import { useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import CourseAviablesForMe from "./courses-aviables";
 import HandleCourses from "./options-courses";
 import CoursesTakenByMe from "./courses-picked";
@@ -27,6 +27,20 @@ export default function GetCoursesOptions(){
     const handleSetActionType=(value:null | string)=>{
         setAction(value)
       }
+
+    useFocusEffect(
+        useCallback(() => {
+            const onBackPress = () => {
+                if (action !== null) {
+                    setAction(null)
+                    return true
+                }
+                return false
+            }
+            const subscription = BackHandler.addEventListener("hardwareBackPress", onBackPress)
+            return () => subscription.remove()
+        }, [action]),
+    )
     let content;
     switch (action) {
         case 'verify':

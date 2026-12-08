@@ -19,7 +19,7 @@ const homeStyles = StyleSheet.create({
   },
   viewAbout: {
     width: "100%",
-    height: 300,
+    height: 350,
     flexDirection: "column",
     justifyContent: "space-around",
     alignItems: "center",

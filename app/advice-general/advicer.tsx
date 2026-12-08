@@ -1,6 +1,7 @@
-import { StatusBar, View } from "react-native";
+import { BackHandler, StatusBar, View } from "react-native";
 import styles from '../../styles/advices/advices-styles'
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { useFocusEffect } from "@react-navigation/native";
 import InformationParts from "./info-part";
 import MainComponent from "./main-data";
 import News from "./news";
@@ -11,6 +12,20 @@ export default function GeneralAdvice(){
     const handleAdviceStatus=(value:string | null)=>{
         setAdvice(value)
     }
+
+    useFocusEffect(
+        useCallback(() => {
+            const onBackPress = () => {
+                if (advice !== null) {
+                    setAdvice(null)
+                    return true
+                }
+                return false
+            }
+            const subscription = BackHandler.addEventListener("hardwareBackPress", onBackPress)
+            return () => subscription.remove()
+        }, [advice]),
+    )
     let adviceStatus;
     switch (advice) {
         case 'information':

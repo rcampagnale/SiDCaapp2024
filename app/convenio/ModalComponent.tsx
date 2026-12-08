@@ -318,7 +318,12 @@ export default function ModalComponent({
   );
 
   return (
-    <Modal visible={isModalVisible} animationType="fade" transparent={true}>
+    <Modal
+      visible={isModalVisible}
+      animationType="fade"
+      transparent={true}
+      onRequestClose={toggleModal}
+    >
       <View style={styles.modalOverlay}>
         <View style={styles.modalContainer}>
           {loading ? (

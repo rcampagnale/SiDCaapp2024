@@ -9,6 +9,8 @@ import {
   ScrollView,
 } from "react-native";
 import React, { useEffect, useState } from "react";
+import { AntDesign } from "@expo/vector-icons";
+import { router } from "expo-router";
 import styles from "../../styles/contact/contact-styles";
 import {
   Contacto,
@@ -18,7 +20,6 @@ import {
 } from "../../services/contactosStore";
 
 export default function ContactInformation() {
-  const statusBarHeight = StatusBar.currentHeight;
   const [contactos, setContactos] = useState<Contacto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -36,8 +37,27 @@ export default function ContactInformation() {
     Linking.openURL(`https://wa.me/${numeroNormalizado}`).catch(() => undefined);
   };
 
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace("/home");
+  };
+
   return (
-    <View style={[styles.screenRoot, { paddingTop: statusBarHeight }]}>
+    <View style={styles.screenRoot}>
+      <StatusBar
+        barStyle="dark-content"
+        backgroundColor="#FFFFFF"
+        translucent={false}
+      />
+      <View style={styles.header}>
+        <TouchableOpacity style={styles.backButton} onPress={handleBack}>
+          <AntDesign name="back" size={24} color="#000000" />
+          <Text style={styles.backText}>Volver</Text>
+        </TouchableOpacity>
+      </View>
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}

@@ -6,7 +6,13 @@ export type DominioBackend =
   | "estatuto"
   | "general"
   | "coberturas"
-  | "servicios";
+  | "servicios"
+  | "nomenclador"
+  | "sumarios"
+  | "educacion_nacional"
+  | "educacion_provincial"
+  | "educacion_privada"
+  | "educacion_tecnico_profesional";
 
 export type RegistroNormativa = {
   origen?: OrigenNormativa;
@@ -193,6 +199,7 @@ const KEYWORDS_LICENCIAS = [
 
 const KEYWORDS_ESTATUTO = [
   "estatuto",
+  "ley 3122",
   "derechos del docente",
   "deberes del docente",
   "obligaciones del docente",
@@ -259,8 +266,61 @@ const KEYWORDS_SERVICIOS = [
   "certificado de curso",
   "certificado de capacitacion",
   "certificado de capacitación",
+  "curso aprobado",
+  "cursos aprobados",
+  "consultar cursos aprobados",
+  "visualizar cursos aprobados",
+  "ver mis cursos aprobados",
+  "certificados de capacitación",
+  "certificados de capacitacion",
+  "certificados de cursos aprobados",
   "soporte tecnico",
   "soporte técnico",
+];
+
+const KEYWORDS_NOMENCLADOR = [
+  "nomenclador",
+  "centro educativo",
+  "centros educativos",
+  "jardin maternal",
+  "jardines maternales",
+];
+
+const KEYWORDS_SUMARIOS = [
+  "sumario",
+  "sumarios",
+  "sumario administrativo",
+  "sumarios administrativos",
+  "procedimiento disciplinario",
+  "instructor sumariante",
+  "sumarios docentes",
+];
+
+const KEYWORDS_EDUCACION_NACIONAL = [
+  "educacion nacional",
+  "ley nacional",
+  "ley 26 206",
+  "ley 26206",
+];
+
+const KEYWORDS_EDUCACION_PROVINCIAL = [
+  "educacion provincial",
+  "ley 5 381",
+  "ley 5381",
+];
+
+const KEYWORDS_EDUCACION_PRIVADA = [
+  "educacion privada",
+  "escuela privada",
+  "decreto ley 3387",
+  "decretoley 3387",
+];
+
+const KEYWORDS_EDUCACION_TECNICO_PROFESIONAL = [
+  "educacion tecnico profesional",
+  "educacion tecnica",
+  "ley 26 058",
+  "ley 26058",
 ];
 
 const TITULOS_GENERICOS_NO_CONFIABLES = [
@@ -344,6 +404,17 @@ export const detectarDominioBackend = (
 ): DominioBackend => {
   const q = normalizarTextoBase(consulta);
 
+  const tieneReferenciaNormativaExplicita =
+    /\b(?:ley|decreto|decreto ley|decreto acuerdo|resolucion|dcto acdo)\b\s*(?:nro?\s*)?\d/.test(q) ||
+    /\b(?:articulo|art)\s*\d+\b/.test(q);
+  const tieneLicenciaPorCapacitacion =
+    q.includes("licencia") &&
+    (q.includes("capacitacion") ||
+      q.includes("capacitaciones") ||
+      q.includes("curso") ||
+      q.includes("cursos") ||
+      q.includes("perfeccionamiento"));
+
   if (
     q.includes("fallecimiento") ||
     q.includes("duelo") ||
@@ -370,8 +441,52 @@ export const detectarDominioBackend = (
     return "licencias";
   }
 
-  if (KEYWORDS_SERVICIOS.some((k) => q.includes(k))) {
+  if (
+    KEYWORDS_SERVICIOS.some((k) => q.includes(normalizarTextoBase(k))) &&
+    !tieneLicenciaPorCapacitacion &&
+    !tieneReferenciaNormativaExplicita
+  ) {
     return "servicios";
+  }
+
+  if (KEYWORDS_NOMENCLADOR.some((k) => q.includes(normalizarTextoBase(k)))) {
+    return "nomenclador";
+  }
+
+  if (KEYWORDS_SUMARIOS.some((k) => q.includes(normalizarTextoBase(k)))) {
+    return "sumarios";
+  }
+
+  if (
+    KEYWORDS_EDUCACION_NACIONAL.some((k) =>
+      q.includes(normalizarTextoBase(k)),
+    )
+  ) {
+    return "educacion_nacional";
+  }
+
+  if (
+    KEYWORDS_EDUCACION_PROVINCIAL.some((k) =>
+      q.includes(normalizarTextoBase(k)),
+    )
+  ) {
+    return "educacion_provincial";
+  }
+
+  if (
+    KEYWORDS_EDUCACION_PRIVADA.some((k) =>
+      q.includes(normalizarTextoBase(k)),
+    )
+  ) {
+    return "educacion_privada";
+  }
+
+  if (
+    KEYWORDS_EDUCACION_TECNICO_PROFESIONAL.some((k) =>
+      q.includes(normalizarTextoBase(k)),
+    )
+  ) {
+    return "educacion_tecnico_profesional";
   }
 
   if (KEYWORDS_COBERTURAS.some((k) => q.includes(k))) {

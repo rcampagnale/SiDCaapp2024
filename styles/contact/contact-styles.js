@@ -5,6 +5,26 @@ export default contactStyles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#fea200",
   },
+  header: {
+    width: "100%",
+    height: 40,
+    backgroundColor: "#FEA200",
+    justifyContent: "center",
+  },
+  backButton: {
+    width: "100%",
+    minHeight: 40,
+    paddingVertical: 0,
+    paddingLeft: 15,
+    flexDirection: "row",
+    justifyContent: "flex-start",
+    alignItems: "center",
+  },
+  backText: {
+    color: "#000000",
+    fontSize: 18,
+    marginLeft: 5,
+  },
   scrollView: {
     flex: 1,
     backgroundColor: "#fea200",

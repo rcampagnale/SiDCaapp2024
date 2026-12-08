@@ -31,6 +31,7 @@ import {
   resetNewsModalSession,
   restoreActiveNewsModalForSession,
 } from "../../services/pushNotificationNavigation";
+import { clearPendingExternalQr } from "../../services/asistenciaQrPending";
 
 // ⬇️ importa el ChatbotModal (ajustá la ruta según tu proyecto)
 import ChatbotModal from "../chatmodal/chatmodal";
@@ -94,6 +95,7 @@ export default function HomePage() {
       await AsyncStorage.removeItem("sidca_user");
     } catch {}
     resetNewsModalSession();
+    clearPendingExternalQr();
     setPushNewsModal(null);
     setUserData(null);
     router.replace("/"); // vuelve al login
@@ -171,6 +173,32 @@ export default function HomePage() {
                 <Ionicons name="heart" size={25} color="black" />
               </View>
               <Text style={{ fontSize: 18 }}>Quienes somos</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.btnActions}
+              activeOpacity={1}
+              onPress={() =>
+                requireActivo(() =>
+                  router.navigate("/delegados-departamentales"),
+                )
+              }
+            >
+              <View style={styles.logoContainer}>
+                <MaterialCommunityIcons
+                  name="map-marker-account"
+                  size={25}
+                  color="black"
+                />
+              </View>
+              <Text
+                style={{ fontSize: 16, flexShrink: 1 }}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+              >
+                SIDCA en tu Departamento
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity

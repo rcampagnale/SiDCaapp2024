@@ -63,7 +63,6 @@ export default advicerStyles=StyleSheet.create({
         justifyContent:'flex-start',
         alignItems:'center',
         flexDirection:'row',
-        marginBottom:15
     },
     btnBack:{
         width:'auto',

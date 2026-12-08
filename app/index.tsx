@@ -15,7 +15,7 @@ import {
 } from "react-native";
 import styles from "../styles/signin-styles/sign-in-styles";
 import { useEffect, useState, useContext, useCallback, useRef } from "react";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useFocusEffect } from "@react-navigation/native";
 import {
   getFirestore,
@@ -35,6 +35,12 @@ import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import { useSidcaAlert } from "../components/SidcaAlert";
 import { normalizarNombrePersona } from "../src/utils/personName";
 import { normalizarDni } from "../src/utils/dni";
+import {
+  claimPendingExternalQrNavigation,
+  getPendingExternalQr,
+  parseAsistenciaQrParams,
+  setPendingExternalQr,
+} from "../services/asistenciaQrPending";
 
 /* =========================
  * Helpers
@@ -146,7 +152,15 @@ export default function SignInApp() {
   const [isKeyboardVisible, setKeyboardVisible] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [dniNumber, setDniNumber] = useState<string>("");
-  const { setUserData } = useContext(SidcaContext);
+  const { setUserData, userData } = useContext(SidcaContext);
+  const externalQrParams = useLocalSearchParams<{
+    externalQr?: string;
+    qrS?: string;
+    qrC?: string;
+    qrT?: string;
+    qrV?: string;
+  }>();
+  const externalQrNavigationKey = useRef<string | null>(null);
 
   // Evitar mostrar múltiples alerts en la misma sesión
   const alreadyPromptedRef = useRef(false);
@@ -316,6 +330,31 @@ export default function SignInApp() {
   useEffect(() => {
     checkUpdate();
   }, []);
+
+  useEffect(() => {
+    if (String(externalQrParams.externalQr || "") !== "1") return;
+
+    const fromParams = parseAsistenciaQrParams(externalQrParams);
+    if (fromParams) setPendingExternalQr(fromParams);
+
+    const pendingQr = getPendingExternalQr();
+    if (!userData || !pendingQr) return;
+    if (externalQrNavigationKey.current === pendingQr.key) return;
+    if (!claimPendingExternalQrNavigation(pendingQr.key)) return;
+
+    externalQrNavigationKey.current = pendingQr.key;
+    router.replace({
+      pathname: "/asistencia/asistencia",
+      params: { externalQr: "1" },
+    });
+  }, [
+    externalQrParams.externalQr,
+    externalQrParams.qrS,
+    externalQrParams.qrC,
+    externalQrParams.qrT,
+    externalQrParams.qrV,
+    userData,
+  ]);
 
   /* =========================
    * Login por DNI

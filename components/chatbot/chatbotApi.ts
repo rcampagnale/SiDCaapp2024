@@ -3,7 +3,13 @@ export type BackendDominio =
   | "estatuto"
   | "general"
   | "coberturas"
-  | "servicios";
+  | "servicios"
+  | "nomenclador"
+  | "sumarios"
+  | "educacion_nacional"
+  | "educacion_provincial"
+  | "educacion_privada"
+  | "educacion_tecnico_profesional";
 
 export type BackendArticuloLicencia = {
   capitulo?: string;
@@ -57,13 +63,54 @@ export type ChatbotDetalleUi = {
   asesoramientoGremial?: BackendServiceContact;
 };
 
-const CHATBOT_BACKEND_BASE_URL =
+const CHATBOT_PRODUCTION_BASE_URL =
   process.env.EXPO_PUBLIC_CHATBOT_BACKEND_URL ??
-  "https://sidca-chatbot-backend-994896485736.us-central1.run.app";
+  "https://sidca-chatbot-backend-map7vsi5xq-uc.a.run.app";
 
-const CHATBOT_API_URL =
-  process.env.EXPO_PUBLIC_CHATBOT_API_URL ??
-  `${CHATBOT_BACKEND_BASE_URL.replace(/\/$/, "")}/api/chatbot/query`;
+const CHATBOT_EXPERIMENTAL_API_URL =
+  "https://rag-fix-test---sidca-chatbot-backend-map7vsi5xq-uc.a.run.app/api/chatbot/query";
+
+const CHATBOT_DEFAULT_PRODUCTION_API_URL =
+  "https://sidca-chatbot-backend-map7vsi5xq-uc.a.run.app/api/chatbot/query";
+
+const CHATBOT_EXPERIMENTAL_HOST =
+  "rag-fix-test---sidca-chatbot-backend-map7vsi5xq-uc.a.run.app";
+
+const esUrlExperimental = (url: string): boolean =>
+  url.includes(CHATBOT_EXPERIMENTAL_HOST);
+
+const configuredChatbotApiUrl = String(
+  process.env.EXPO_PUBLIC_CHATBOT_API_URL || "",
+).trim();
+const configuredChatbotBaseUrl = String(
+  process.env.EXPO_PUBLIC_CHATBOT_BACKEND_URL || CHATBOT_PRODUCTION_BASE_URL,
+).trim();
+
+const CHATBOT_PRODUCTION_API_URL =
+  configuredChatbotApiUrl && !esUrlExperimental(configuredChatbotApiUrl)
+    ? configuredChatbotApiUrl
+    : configuredChatbotBaseUrl && !esUrlExperimental(configuredChatbotBaseUrl)
+      ? `${configuredChatbotBaseUrl.replace(/\/$/, "")}/api/chatbot/query`
+      : CHATBOT_DEFAULT_PRODUCTION_API_URL;
+
+const CHATBOT_EXPERIMENTAL_ENABLED =
+  __DEV__ &&
+  String(process.env.EXPO_PUBLIC_CHATBOT_EXPERIMENTAL || "")
+    .trim()
+    .toLowerCase() === "true";
+
+const CHATBOT_API_URL = CHATBOT_EXPERIMENTAL_ENABLED
+  ? CHATBOT_EXPERIMENTAL_API_URL
+  : CHATBOT_PRODUCTION_API_URL;
+
+if (__DEV__) {
+  console.log(
+    `[Chatbot] Entorno: ${
+      CHATBOT_EXPERIMENTAL_ENABLED ? "EXPERIMENTAL" : "PRODUCCIÓN"
+    }`,
+  );
+  console.log("[Chatbot] Endpoint:", CHATBOT_API_URL);
+}
 
 const DEFAULT_MAX_RESULTS = 5;
 const REQUEST_TIMEOUT_MS = 30000;
@@ -262,17 +309,23 @@ function articulosUsadosEnRespuesta(
 }
 
 function normalizarDominio(dominio?: string): BackendDominio {
-  if (
-    dominio === "licencias" ||
-    dominio === "estatuto" ||
-    dominio === "general" ||
-    dominio === "coberturas" ||
-    dominio === "servicios"
-  ) {
-    return dominio;
-  }
+  const dominiosValidos: BackendDominio[] = [
+    "licencias",
+    "estatuto",
+    "general",
+    "coberturas",
+    "servicios",
+    "nomenclador",
+    "sumarios",
+    "educacion_nacional",
+    "educacion_provincial",
+    "educacion_privada",
+    "educacion_tecnico_profesional",
+  ];
 
-  return "licencias";
+  return dominiosValidos.includes(dominio as BackendDominio)
+    ? (dominio as BackendDominio)
+    : "general";
 }
 
 async function fetchConTimeout(

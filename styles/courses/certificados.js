@@ -91,13 +91,12 @@ const styles = StyleSheet.create({
   // Estilos para el botón de volver
   btnBackToOptions: {
     width: '100%',
-    height: 60,
+    height: 40,
     backgroundColor: '#fea200',
     display: 'flex',
     justifyContent: 'flex-start',
     alignItems: 'center',
     flexDirection: 'row',
-    marginTop: 20,  // Ajuste el margen superior para asegurar que no se sobreponga con la barra de estado
   },
 
   btnBack: {

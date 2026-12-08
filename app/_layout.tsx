@@ -1,4 +1,4 @@
-import { Stack, usePathname } from "expo-router";
+import { router, Stack, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import "react-native-reanimated";
 import React, { useEffect, useRef } from "react";
@@ -11,6 +11,10 @@ import {
   processPendingPushNotification,
 } from "../services/pushNotificationNavigation";
 import { iniciarContactosStore } from "../services/contactosStore";
+import {
+  claimPendingExternalQrNavigation,
+  getPendingExternalQr,
+} from "../services/asistenciaQrPending";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -39,6 +43,7 @@ export default function RootLayout() {
   const [pushNewsModal, setPushNewsModal] =
     React.useState<PushNewsModalData | null>(null);
   const pushRegistrationAttemptedFor = useRef<string | null>(null);
+  const externalQrNavigationKey = useRef<string | null>(null);
   const userDataRef = useRef<UserData>(null);
   const pathname = usePathname();
   const pathnameRef = useRef(pathname);
@@ -92,6 +97,23 @@ export default function RootLayout() {
       hasAuthenticatedUser: Boolean(userData),
       isHome: pathnameRef.current === "/home",
       setPushNewsModal,
+    });
+  }, [userData]);
+
+  useEffect(() => {
+    const pendingQr = getPendingExternalQr();
+    if (!userData || !pendingQr) {
+      externalQrNavigationKey.current = null;
+      return;
+    }
+
+    if (externalQrNavigationKey.current === pendingQr.key) return;
+    if (!claimPendingExternalQrNavigation(pendingQr.key)) return;
+    externalQrNavigationKey.current = pendingQr.key;
+
+    router.push({
+      pathname: "/asistencia/asistencia",
+      params: { externalQr: "1" },
     });
   }, [userData]);
 
